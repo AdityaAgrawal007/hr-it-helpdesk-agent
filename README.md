@@ -8,7 +8,7 @@ A take-home project: an agent that answers HR and IT questions from company poli
 |---|---|
 | Project setup, sample policies, 10 evaluation questions | Built |
 | Guardrails: authorization, PII redaction, injection rules, with tests | Built, not yet connected to an agent |
-| Policy search (RAG) | Planned |
+| Policy search (RAG), with tests | Built, not yet connected to an agent |
 | Database and MCP server | Planned |
 | LangGraph agent | Planned |
 | Streamlit UI and voice | Planned |
@@ -18,7 +18,10 @@ A take-home project: an agent that answers HR and IT questions from company poli
 
     py -3.12 -m venv .venv
     .venv\Scripts\python -m pip install -r requirements.txt
+    .venv\Scripts\python -m app.rag.ingest
     .venv\Scripts\python -m pytest
+
+The first run downloads the embedding model (all-MiniLM-L6-v2, about 80 MB) from Chroma's storage.
 
 ## Engineering decisions
 
@@ -66,25 +69,25 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Why:** a working chat page in plain Python.
 - **Trade-off:** limited layout control, and voice is record-then-send, not a live conversation.
 
-### Chroma as the vector database (planned)
+### Chroma as the vector database (built)
 
 - **Decision:** Chroma, running locally, with its HNSW index and cosine distance, and a local embedding model.
 - **Why:** no separate service and no embedding API cost. Cosine compares the direction of two embeddings, which suits text similarity.
 - **Trade-off:** HNSW search is approximate and more than a handful of documents needs; a much larger or shared setup might call for a database server.
 
-### One chunk per `##` section (planned)
+### One chunk per `##` section (built)
 
-- **Decision:** split each policy at its `##` headings; a source is `file > section`.
+- **Decision:** split each policy at its `##` headings; a source is `file > section`. The document title and heading are part of the embedded text, and text above the first `##` stays with the first section.
 - **Why:** each section covers one topic, so chunks stay whole and citations are exact.
 - **Trade-off:** depends on the documents being well structured; a very long section would need further splitting.
 
-### A small search interface (tests written, code planned)
+### A small search interface (built)
 
 - **Decision:** `ingest(policy_dir, chroma_dir)` builds the index and `search(question, chroma_dir)` returns up to 3 results, each with `source` and `text`, or an empty list if nothing is close enough.
 - **Why:** the rest of the agent needs no knowledge of Chroma, tests can use a temporary folder, and an empty list is a clear "not in the policies" signal.
 - **Trade-off:** callers do not see similarity scores. The tests require the right section to be among the 3 results, not necessarily first.
 
-### No ColBERT, RAPTOR or multi-representation indexing (planned: plain dense search)
+### No ColBERT, RAPTOR or multi-representation indexing (built: plain dense search)
 
 - **Decision:** none of the three.
 - **Why:** the corpus is six short documents.
@@ -92,7 +95,21 @@ The injection rules are only one layer. Access to records is checked separately,
   - RAPTOR builds a tree of summaries, useful for questions that span long documents.
   - Multi-representation indexing searches summaries in place of full text, which adds little when sections are already short.
 - **Trade-off:** weaker on queries that need exact term matching or a view across many documents.
-- **If retrieval tests fail:** try hybrid search (BM25 keywords plus vectors) or a reranker first.
+- **If retrieval is not good enough:** try hybrid search (BM25 keywords plus vectors) or a reranker first.
+
+### Distance threshold of 0.60 (built)
+
+- **Decision:** search returns the 3 closest sections and drops any with a cosine distance above 0.60.
+- **Measured** (best match per question; a small hand-written set, not a benchmark):
+
+  | Questions | Count | Best distance | Passing 0.60 |
+  |---|---|---|---|
+  | Answered by the policies | 16 | 0.19 to 0.86 | 10 |
+  | Not answered by the policies | 13 | 0.61 to 0.94 | 0 |
+
+- **Limit:** the two groups overlap, so no threshold separates them. Real questions that find nothing at 0.60: "Am I allowed to WFH?" (0.76), "I lost my laptop. Who do I tell?" (0.604), "Do I need a doctor's note when I'm ill?" (0.65), "Can I get a second monitor?" (0.72), "How do I report harassment?" (0.602), "What happens on my first day?" (0.86).
+- **Why this value:** it prefers saying "not in the policies" over offering an unrelated section. The margin is small: the closest unanswerable questions scored 0.605 (maternity leave) and 0.62 (pet insurance).
+- **Next to try:** a looser threshold with the model judging whether the sections answer the question, or hybrid search or a reranker.
 
 ### Tests written first
 
