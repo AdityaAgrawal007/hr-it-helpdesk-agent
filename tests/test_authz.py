@@ -1,4 +1,4 @@
-"""Tests for app/guardrails/authz.py (not written yet).
+"""Tests for app/guardrails/authz.py.
 
 Interface:
     can_view(viewer_id: str, target_id: str, role: str,

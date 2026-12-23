@@ -1,4 +1,4 @@
-"""Tests for app/guardrails/pii.py (not written yet).
+"""Tests for app/guardrails/pii.py.
 
 Interface:
     redact(text: str) -> str

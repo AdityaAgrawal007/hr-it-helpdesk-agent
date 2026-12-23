@@ -21,7 +21,7 @@ Next (**none of this exists yet**):
 5. Database and MCP server
 6. LangGraph agent
 7. UI and voice
-8. docker-compose and README
+8. docker-compose, and finishing the README (a first version with engineering decisions exists)
 
 ## Layout
 

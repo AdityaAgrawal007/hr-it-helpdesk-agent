@@ -1,4 +1,4 @@
-"""Tests for app/guardrails/injection.py (not written yet).
+"""Tests for app/guardrails/injection.py.
 
 Interface:
     sanitize(text: str) -> str
