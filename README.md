@@ -78,6 +78,12 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Why:** each section covers one topic, so chunks stay whole and citations are exact.
 - **Trade-off:** depends on the documents being well structured; a very long section would need further splitting.
 
+### A small search interface (tests written, code planned)
+
+- **Decision:** `ingest(policy_dir, chroma_dir)` builds the index and `search(question, chroma_dir)` returns up to 3 results, each with `source` and `text`, or an empty list if nothing is close enough.
+- **Why:** the rest of the agent needs no knowledge of Chroma, tests can use a temporary folder, and an empty list is a clear "not in the policies" signal.
+- **Trade-off:** callers do not see similarity scores. The tests require the right section to be among the 3 results, not necessarily first.
+
 ### No ColBERT, RAPTOR or multi-representation indexing (planned: plain dense search)
 
 - **Decision:** none of the three.
