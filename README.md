@@ -11,7 +11,8 @@ A take-home project: an agent that answers HR and IT questions from company poli
 | Policy search (RAG), with tests | Built |
 | Database and MCP server, with tests | Built |
 | LangGraph agent, with tests | Built; not yet run with real models |
-| Streamlit UI and voice | Planned |
+| Streamlit text chat, with tests | Built; not yet used with real models |
+| Voice | Planned |
 | docker-compose and recorded evaluation answers | Planned |
 
 ## Run the tests (Windows, Python 3.12, Docker Desktop)
@@ -26,6 +27,14 @@ A take-home project: an agent that answers HR and IT questions from company poli
 Start the MCP server with `.venv\Scripts\python -m mcp_server.server` (`http://127.0.0.1:8000/mcp`); the tests do not need it running. The database is created on first start; after editing `db/`, rebuild it with `docker compose down -v` (this deletes its data).
 
 The first run downloads the embedding model (all-MiniLM-L6-v2, about 80 MB) from Chroma's storage.
+
+## Use the chat page
+
+With the database, index and MCP server ready (steps 1 to 3 under "Run the evaluation"):
+
+    .venv\Scripts\python -m streamlit run streamlit_app.py
+
+The sidebar is a mock login (default HR001). Each reply shows its status and sources. The page is served to this machine only.
 
 ## Run the evaluation
 
@@ -90,7 +99,7 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Why:** permissions cannot be tested with a mock.
 - **Trade-off:** the tests need Docker running, and each run leaves a few mock tickets behind.
 
-### Streamlit for the UI (planned)
+### Streamlit for the UI (text chat built; voice planned)
 
 - **Decision:** Streamlit, including its audio input for voice.
 - **Why:** a working chat page in plain Python.
@@ -156,6 +165,12 @@ The injection rules are only one layer. Access to records is checked separately,
 - **MCP:** the agent calls the tools through `langchain-mcp-adapters`, opening a connection per call. Simple, but slower than keeping one open.
 - **Failures:** if classification fails nothing is done; if search, the answering model or a tool fails, the user is told something went wrong (status `error`).
 - **Known limits:** employees are found by ID, not name, so a question naming only a person is answered about the caller (the answer says whose record it is). "Don't raise a ticket" contains the word "ticket", so only the model's routing protects that case. The system prompt check catches copying, not paraphrase.
+
+### A thin chat page (built)
+
+- **Decision:** `streamlit_app.py` only collects the message and calls `run_turn`; it has no rules of its own.
+- **Why:** the screen cannot skip a guardrail. Changing user clears the chat, typed personal data is hidden before it is shown, and messages are shown as plain text so nothing in them acts as a link or image.
+- **Trade-off:** no formatting in answers, and no memory between questions: each is answered on its own.
 
 ### Tests written first
 

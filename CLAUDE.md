@@ -18,9 +18,11 @@ Done:
 5. Database and MCP server with tests
 6. LangGraph agent with tests; not yet run with real models (needs keys) or the live database
 
+7a. Streamlit text chat (`streamlit_app.py`)
+
 Next (**none of this exists yet**):
 
-7. UI and voice
+7b. Voice
 8. docker-compose, and finishing the README (a first version with engineering decisions exists)
 
 ## Layout
@@ -30,6 +32,7 @@ Next (**none of this exists yet**):
 - `mcp_server/`: `server.py`, our MCP server with four tools
 - `db/`: schema, seed data, limited login; `docker-compose.yml` runs it
 - `app/agent/`: `graph.py` (`run_turn`), `llm.py`, `tools.py`, `prompts.py`
+- `streamlit_app.py`: chat page; settings in `.streamlit/`
 - `scripts/`: `run_eval.py` runs the 10 questions and writes `eval/results.md`
 - `data/policies/`: six policy documents
 - `eval/questions.yaml`: questions with expected behaviour
@@ -44,6 +47,7 @@ Next (**none of this exists yet**):
     .venv\Scripts\python -m pytest
     .venv\Scripts\python -m mcp_server.server
     .venv\Scripts\python -m scripts.run_eval
+    .venv\Scripts\python -m streamlit run streamlit_app.py
 
 ## Working rules
 

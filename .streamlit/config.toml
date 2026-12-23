@@ -1,0 +1,7 @@
+[server]
+# The login is a mock, so the page is served to this machine only.
+address = "127.0.0.1"
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
