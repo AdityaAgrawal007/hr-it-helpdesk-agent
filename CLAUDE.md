@@ -15,10 +15,10 @@ Done:
 2. Sample policies and evaluation questions
 3. Guardrails with tests: authorization, PII redaction, injection checks (not yet connected to an agent)
 4. RAG: policy search with tests (not yet connected to an agent); threshold limits are in `README.md`
+5. Database and MCP server with tests (not yet connected to an agent)
 
 Next (**none of this exists yet**):
 
-5. Database and MCP server
 6. LangGraph agent
 7. UI and voice
 8. docker-compose, and finishing the README (a first version with engineering decisions exists)
@@ -27,8 +27,9 @@ Next (**none of this exists yet**):
 
 - `app/guardrails/`: `authz.py`, `pii.py`, `injection.py`
 - `app/rag/`: `ingest.py` (builds the index), `retrieve.py` (searches it)
-- `mcp_server/`: empty package
-- `db/`, `scripts/`: empty folders
+- `mcp_server/`: `server.py`, our MCP server with four tools
+- `db/`: schema, seed data, limited login; `docker-compose.yml` runs it
+- `scripts/`: empty folder
 - `data/policies/`: six policy documents
 - `eval/questions.yaml`: questions with expected behaviour
 - `tests/`: pytest tests
@@ -38,7 +39,9 @@ Next (**none of this exists yet**):
 
     .venv\Scripts\python -m pip install -r requirements.txt
     .venv\Scripts\python -m app.rag.ingest
+    docker compose up -d --wait
     .venv\Scripts\python -m pytest
+    .venv\Scripts\python -m mcp_server.server
 
 ## Working rules
 

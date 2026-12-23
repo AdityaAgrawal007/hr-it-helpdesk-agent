@@ -9,17 +9,21 @@ A take-home project: an agent that answers HR and IT questions from company poli
 | Project setup, sample policies, 10 evaluation questions | Built |
 | Guardrails: authorization, PII redaction, injection rules, with tests | Built, not yet connected to an agent |
 | Policy search (RAG), with tests | Built, not yet connected to an agent |
-| Database and MCP server | Planned |
+| Database and MCP server, with tests | Built, not yet connected to an agent |
 | LangGraph agent | Planned |
 | Streamlit UI and voice | Planned |
 | docker-compose and recorded evaluation answers | Planned |
 
-## Run the tests (Windows, Python 3.12)
+## Run the tests (Windows, Python 3.12, Docker Desktop)
 
     py -3.12 -m venv .venv
     .venv\Scripts\python -m pip install -r requirements.txt
     .venv\Scripts\python -m app.rag.ingest
+    copy .env.example .env        (only if you have no .env; then set the two database passwords and DATABASE_URL)
+    docker compose up -d --wait
     .venv\Scripts\python -m pytest
+
+Start the MCP server with `.venv\Scripts\python -m mcp_server.server` (`http://127.0.0.1:8000/mcp`); the tests do not need it running. The database is created on first start; after editing `db/`, rebuild it with `docker compose down -v` (this deletes its data).
 
 The first run downloads the embedding model (all-MiniLM-L6-v2, about 80 MB) from Chroma's storage.
 
@@ -57,11 +61,25 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Why:** a prompt injection cannot talk code into a different answer.
 - **Trade-off:** only questions the tools were built for can be answered.
 
-### Our own MCP server (planned)
+### Our own MCP server (built)
 
 - **Decision:** a small server with a few fixed tools, not a generic Postgres server.
 - **Why:** a generic server accepts SQL, which would hand query writing to the model. Ours takes only named arguments, and its database login cannot read sensitive columns.
 - **Trade-off:** more code, and each new kind of question needs a new tool.
+- **Plain functions:** the four tools are ordinary functions registered on FastMCP (streamable HTTP), so tests call them without a network.
+- **No caller check in the server:** the agent authorizes first. The server therefore listens on `127.0.0.1` only and must stay reachable by the agent alone; it has no authentication of its own.
+
+### Privacy enforced twice (built)
+
+- **Decision:** tools return only safe fields, and the server's database login has column-level `SELECT` that excludes phone and PAN. It can add tickets but cannot update or delete anything.
+- **Why:** a bug in the server still cannot expose those columns.
+- **Trade-off:** the grants in `db/03_role.sql` must be kept in step with the schema.
+
+### Tests against a real Postgres (built)
+
+- **Decision:** database tests run against the Docker database, not a mock.
+- **Why:** permissions cannot be tested with a mock.
+- **Trade-off:** the tests need Docker running, and each run leaves a few mock tickets behind.
 
 ### Streamlit for the UI (planned)
 

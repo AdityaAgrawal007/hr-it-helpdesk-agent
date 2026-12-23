@@ -1,0 +1,21 @@
+# Database only for now. The app and MCP server are added in a later step.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: helpdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      MCP_DB_PASSWORD: ${MCP_DB_PASSWORD:?set it in .env}
+    ports:
+      - "127.0.0.1:5432:5432"   # reachable from this machine only
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1: ready only after the setup scripts have finished
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "helpdesk"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  db_data:
