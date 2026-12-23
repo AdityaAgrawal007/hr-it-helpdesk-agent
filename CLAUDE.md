@@ -13,13 +13,13 @@ A take-home project: a helpdesk agent that answers HR and IT questions. Planned 
 Done:
 1. Project layout and dependencies
 2. Sample policies and evaluation questions
-3. Guardrails with tests: authorization, PII redaction, injection checks (not yet connected to an agent)
-4. RAG: policy search with tests (not yet connected to an agent); threshold limits are in `README.md`
-5. Database and MCP server with tests (not yet connected to an agent)
+3. Guardrails with tests: authorization, PII redaction, injection checks
+4. RAG: policy search with tests; threshold limits are in `README.md`
+5. Database and MCP server with tests
+6. LangGraph agent with tests; not yet run with real models (needs keys) or the live database
 
 Next (**none of this exists yet**):
 
-6. LangGraph agent (tests written in `tests/test_agent.py`; code not written)
 7. UI and voice
 8. docker-compose, and finishing the README (a first version with engineering decisions exists)
 
@@ -29,7 +29,8 @@ Next (**none of this exists yet**):
 - `app/rag/`: `ingest.py` (builds the index), `retrieve.py` (searches it)
 - `mcp_server/`: `server.py`, our MCP server with four tools
 - `db/`: schema, seed data, limited login; `docker-compose.yml` runs it
-- `scripts/`: empty folder
+- `app/agent/`: `graph.py` (`run_turn`), `llm.py`, `tools.py`, `prompts.py`
+- `scripts/`: `run_eval.py` runs the 10 questions and writes `eval/results.md`
 - `data/policies/`: six policy documents
 - `eval/questions.yaml`: questions with expected behaviour
 - `tests/`: pytest tests
@@ -42,6 +43,7 @@ Next (**none of this exists yet**):
     docker compose up -d --wait
     .venv\Scripts\python -m pytest
     .venv\Scripts\python -m mcp_server.server
+    .venv\Scripts\python -m scripts.run_eval
 
 ## Working rules
 

@@ -7,10 +7,10 @@ A take-home project: an agent that answers HR and IT questions from company poli
 | Part | State |
 |---|---|
 | Project setup, sample policies, 10 evaluation questions | Built |
-| Guardrails: authorization, PII redaction, injection rules, with tests | Built, not yet connected to an agent |
-| Policy search (RAG), with tests | Built, not yet connected to an agent |
-| Database and MCP server, with tests | Built, not yet connected to an agent |
-| LangGraph agent | Tests written, code planned |
+| Guardrails: authorization, PII redaction, injection rules, with tests | Built |
+| Policy search (RAG), with tests | Built |
+| Database and MCP server, with tests | Built |
+| LangGraph agent, with tests | Built; not yet run with real models |
 | Streamlit UI and voice | Planned |
 | docker-compose and recorded evaluation answers | Planned |
 
@@ -27,17 +27,26 @@ Start the MCP server with `.venv\Scripts\python -m mcp_server.server` (`http://1
 
 The first run downloads the embedding model (all-MiniLM-L6-v2, about 80 MB) from Chroma's storage.
 
+## Run the evaluation
+
+1. Put `GOOGLE_API_KEY` and/or `GROQ_API_KEY` in `.env`.
+2. `docker compose up -d --wait`, then `.venv\Scripts\python -m app.rag.ingest`.
+3. In one terminal: `.venv\Scripts\python -m mcp_server.server`.
+4. In another: `.venv\Scripts\python -m scripts.run_eval`.
+
+It asks the 10 questions in `eval/questions.yaml` and writes the real answers and pass/fail checks to `eval/results.md`. No results are recorded here until that has been run.
+
 ## Engineering decisions
 
 "Planned" means the decision is made but the code does not exist yet.
 
-### LangGraph with one guarded entry point (planned)
+### LangGraph with one guarded entry point (built; voice not yet added)
 
 - **Decision:** text, voice and tests all go through one function that runs a LangGraph graph.
 - **Why:** the guardrails sit in one place, so no input path can skip them. A graph makes each step and branch explicit.
 - **Trade-off:** more setup than a single prompt-and-tools loop.
 
-### Free model tiers (planned)
+### Free model tiers (model calls built, speech-to-text planned)
 
 - **Decision:** Gemini as the main model, Groq as the fallback and for speech-to-text.
 - **Why:** the project can run at no cost.
@@ -55,7 +64,7 @@ The first run downloads the embedding model (all-MiniLM-L6-v2, about 80 MB) from
 
 The injection rules are only one layer. Access to records is checked separately, so wording that slips past them does not by itself grant access.
 
-### Authorization in code (check built, wiring planned)
+### Authorization in code (built)
 
 - **Decision:** code decides who may see a record: employees their own, managers also their direct reports, HR admin everyone. The model never writes SQL and never decides who the caller is.
 - **Why:** a prompt injection cannot talk code into a different answer.
@@ -115,7 +124,7 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Trade-off:** weaker on queries that need exact term matching or a view across many documents.
 - **If retrieval is not good enough:** try hybrid search (BM25 keywords plus vectors) or a reranker first.
 
-### Distance threshold of 0.80, then the model judges (threshold built, judging planned)
+### Distance threshold of 0.80, then the model judges (built)
 
 - **Decision:** search returns the 3 closest sections and drops any with a cosine distance above 0.80. It only filters clearly unrelated questions; whether the sections really answer is for the model to decide.
 - **Measured** (best match per question; a small hand-written set, not a benchmark):
@@ -131,13 +140,22 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Trade-off:** uncovered questions such as pet insurance now reach the model, which costs a call and relies on it saying "not covered". The pet insurance test changed to match, and the agent tests require that reply.
 - **Next to try if needed:** hybrid search (BM25 plus vectors) or a reranker.
 
-### Agent interface and safety behaviour (tests written, code planned)
+### Agent interface and safety behaviour (built)
 
 - **Decision:** `run_turn(text, session_user)` returns a `status`, an `answer` and `sources`. The model, search and tools can be swapped for fakes.
 - **Why:** agent tests run without API keys, network or Docker, and test the rules our code enforces, not how good a model is.
 - **Two model calls at most:** one to classify, and for policy questions one to answer from the sections. A failed classification refuses.
 - **The model is not trusted:** an answer needs at least one source that search actually returned; a ticket is created only if the user's own message mentions a ticket, and always for the signed-in user; a denied or unknown employee ID gets the same reply.
 - **Trade-off:** the ticket rule is strict wording ("open a helpdesk request" would not count), and the fakes cannot show how well the real models classify.
+
+### How the agent is put together (built)
+
+- **Fixed wording for records:** leave balances and profiles are filled into a sentence by code. The model never sees employee records, so it cannot leak or misstate them.
+- **Models:** Gemini first, Groq if the call fails, with whichever keys are set; nothing is created until the first question. Both return a fixed set of fields.
+- **Output guard:** every answer is redacted again, and one that repeats a line of the system prompt is replaced.
+- **MCP:** the agent calls the tools through `langchain-mcp-adapters`, opening a connection per call. Simple, but slower than keeping one open.
+- **Failures:** if classification fails nothing is done; if search, the answering model or a tool fails, the user is told something went wrong (status `error`).
+- **Known limits:** employees are found by ID, not name, so a question naming only a person is answered about the caller (the answer says whose record it is). "Don't raise a ticket" contains the word "ticket", so only the model's routing protects that case. The system prompt check catches copying, not paraphrase.
 
 ### Tests written first
 
