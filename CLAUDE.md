@@ -42,6 +42,7 @@ Next (**none of this exists yet**):
 
 - Build one step at a time and explain it. Do not build ahead.
 - Write tests first. Run the tests after every change.
+- Record each engineering decision in `README.md` as part of the step where it is made.
 - Never weaken or delete a test to make it pass.
 - Commit and push at the end of each finished step.
 - Never commit `.env` or any secret.
