@@ -1,6 +1,7 @@
 """Chat page:  python -m streamlit run streamlit_app.py
 
-It only collects the message and shows the reply. All rules live in run_turn().
+It only collects the message, typed or spoken, and shows the reply. All rules live
+in run_turn().
 """
 
 import os
@@ -12,6 +13,7 @@ from app.agent.tools import McpTools
 from app.guardrails.injection import sanitize
 from app.guardrails.pii import redact
 from app.rag.ingest import CHROMA_DIR, open_collection  # importing this also loads .env
+from app.voice.speech import new_recording, voice_turn
 
 USERS = {
     "HR001": "HR001 (HR admin)",
@@ -50,6 +52,22 @@ def show(message):
         if "status" in message:
             sources = ", ".join(message["sources"]) or "none"
             st.caption(f"Status: {message['status']} | Sources: {sources}")
+        if message.get("audio"):
+            st.audio(message["audio"], format="audio/mp3", autoplay=message.pop("play", False))
+
+
+def exchange(question_text, result, **extra):
+    """Show one question and its reply, and keep them in the chat."""
+    question = {"role": "user", "text": question_text}
+    answer = {"role": "assistant", "text": result["answer"],
+              "status": result["status"], "sources": result["sources"], **extra}
+    show(question)
+    show(answer)
+    st.session_state.history += [question, answer]
+
+
+def failure():
+    return {"status": "error", "answer": "Something went wrong. Please try again.", "sources": []}
 
 
 st.title("HR / IT helpdesk")
@@ -72,17 +90,34 @@ for problem in limiting:
 for message in st.session_state.history:
     show(message)
 
+can_speak = bool(os.getenv("GROQ_API_KEY"))
+if not can_speak:
+    st.info("Voice needs GROQ_API_KEY in .env (speech to text). Typing still works.")
+# One recorder per user, so a recording is never sent under another login.
+recording = st.audio_input("Or ask by speaking", key=f"voice-{user}",
+                           disabled=bool(blocking) or not can_speak)
+
 text = st.chat_input("Ask an HR or IT question", disabled=bool(blocking))
 if text:
-    # Personal data is hidden before the message is shown or kept.
-    question = {"role": "user", "text": redact(sanitize(text))}
-    show(question)
     try:
         with st.spinner("Working..."):
             result = run_turn(text, session_for(user))
     except Exception:
-        result = {"status": "error", "answer": "Something went wrong. Please try again.", "sources": []}
-    answer = {"role": "assistant", "text": result["answer"],
-              "status": result["status"], "sources": result["sources"]}
-    show(answer)
-    st.session_state.history += [question, answer]
+        result = failure()
+    # Personal data is hidden before the message is shown or kept.
+    exchange(redact(sanitize(text)), result)
+elif recording and not blocking and can_speak:
+    audio = recording.getvalue()
+    if new_recording(st.session_state, audio):
+        try:
+            with st.spinner("Listening and answering..."):
+                turn = voice_turn(audio, session_for(user), run_turn)
+        except Exception:
+            st.error("I couldn't process that recording. Please record it again.")
+        else:
+            if turn is None:
+                st.warning("I didn't hear anything. Please record it again.")
+            else:
+                exchange(turn["transcript"], turn["result"], audio=turn["audio"], play=True)
+                if not turn["audio"]:
+                    st.caption("The answer could not be spoken, so it is shown as text only.")

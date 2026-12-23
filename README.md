@@ -12,7 +12,7 @@ A take-home project: an agent that answers HR and IT questions from company poli
 | Database and MCP server, with tests | Built |
 | LangGraph agent, with tests | Built; not yet run with real models |
 | Streamlit text chat, with tests | Built; not yet used with real models |
-| Voice | Planned |
+| Voice, with tests | Built; not yet used with real speech services |
 | docker-compose and recorded evaluation answers | Planned |
 
 ## Run the tests (Windows, Python 3.12, Docker Desktop)
@@ -36,6 +36,8 @@ With the database, index and MCP server ready (steps 1 to 3 under "Run the evalu
 
 The sidebar is a mock login (default HR001). Each reply shows its status and sources. The page is served to this machine only.
 
+To ask by voice, add `GROQ_API_KEY` to `.env`, then record a question above the chat box. The page shows what it heard, answers in text and reads the answer out.
+
 ## Run the evaluation
 
 1. Put `GOOGLE_API_KEY` and/or `GROQ_API_KEY` in `.env`.
@@ -49,13 +51,13 @@ It asks the 10 questions in `eval/questions.yaml` and writes the real answers an
 
 "Planned" means the decision is made but the code does not exist yet.
 
-### LangGraph with one guarded entry point (built; voice not yet added)
+### LangGraph with one guarded entry point (built)
 
 - **Decision:** text, voice and tests all go through one function that runs a LangGraph graph.
 - **Why:** the guardrails sit in one place, so no input path can skip them. A graph makes each step and branch explicit.
 - **Trade-off:** more setup than a single prompt-and-tools loop.
 
-### Free model tiers (model calls built, speech-to-text planned)
+### Free model tiers (built)
 
 - **Decision:** Gemini as the main model, Groq as the fallback and for speech-to-text.
 - **Why:** the project can run at no cost.
@@ -99,7 +101,7 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Why:** permissions cannot be tested with a mock.
 - **Trade-off:** the tests need Docker running, and each run leaves a few mock tickets behind.
 
-### Streamlit for the UI (text chat built; voice planned)
+### Streamlit for the UI (built)
 
 - **Decision:** Streamlit, including its audio input for voice.
 - **Why:** a working chat page in plain Python.
@@ -171,6 +173,15 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Decision:** `streamlit_app.py` only collects the message and calls `run_turn`; it has no rules of its own.
 - **Why:** the screen cannot skip a guardrail. Changing user clears the chat, typed personal data is hidden before it is shown, and messages are shown as plain text so nothing in them acts as a link or image.
 - **Trade-off:** no formatting in answers, and no memory between questions: each is answered on its own.
+
+### Voice: record, transcribe, same agent, speak (built)
+
+- **Decision:** the recording is turned into text by Groq (Whisper), goes into the same `run_turn` as typed messages, and the answer is spoken with edge-tts. No speech-to-speech model.
+- **Why:** voice gets exactly the same guardrails as text, with nothing to keep in step, and it costs nothing.
+- **Spoken IDs:** "E one oh two" becomes `E102` and "H R zero zero one" becomes `HR001`, only when exactly three digits follow the prefix.
+- **Behaviour:** the page shows the transcript with personal data hidden. Citations are not read out. If speech output fails, the text answer is still shown. Each recording is sent once, not again on every page rerun.
+- **What leaves the machine:** the raw audio goes to Groq before anything can be redacted. The answer text goes to Microsoft's online edge-tts service, which is why redaction of the answer matters: it happens before speech.
+- **Trade-off:** record-then-send, not a live conversation. Redaction works on written patterns, so a number spoken as words may not be hidden. edge-tts is an unofficial client of Microsoft's service and could stop working.
 
 ### Tests written first
 
