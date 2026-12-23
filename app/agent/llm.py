@@ -33,8 +33,13 @@ def build_chain(schema):
     if os.getenv("GOOGLE_API_KEY"):
         from langchain_google_genai import ChatGoogleGenerativeAI
 
+        # Agent Platform (Google Cloud billing) or, by default, an AI Studio key.
+        vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "").lower() == "true"
         model = ChatGoogleGenerativeAI(
-            model=os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite", timeout=30, max_retries=1
+            model=os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
+            vertexai=vertex,
+            timeout=30,
+            max_retries=1,
         )
         chains.append(model.with_structured_output(schema))
     if os.getenv("GROQ_API_KEY"):

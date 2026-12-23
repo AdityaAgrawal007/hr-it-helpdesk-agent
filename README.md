@@ -62,6 +62,7 @@ It asks the 10 questions in `eval/questions.yaml` and writes the real answers an
 - **Decision:** Gemini as the main model, Groq as the fallback and for speech-to-text.
 - **Why:** the project can run at no cost.
 - **Trade-off:** small request quotas, so the design aims for few model calls per question.
+- **Two Gemini routes:** an AI Studio key by default, so anyone can run this for free, or Agent Platform (Vertex AI) with `GOOGLE_GENAI_USE_VERTEXAI=true` for Google Cloud billing. Each needs its own kind of key.
 
 ### Guardrails as rules in code (built)
 
