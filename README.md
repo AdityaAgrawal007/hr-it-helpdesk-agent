@@ -10,7 +10,7 @@ A take-home project: an agent that answers HR and IT questions from company poli
 | Guardrails: authorization, PII redaction, injection rules, with tests | Built, not yet connected to an agent |
 | Policy search (RAG), with tests | Built, not yet connected to an agent |
 | Database and MCP server, with tests | Built, not yet connected to an agent |
-| LangGraph agent | Planned |
+| LangGraph agent | Tests written, code planned |
 | Streamlit UI and voice | Planned |
 | docker-compose and recorded evaluation answers | Planned |
 
@@ -130,6 +130,14 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Still missed:** "What happens on my first day?" (0.86).
 - **Trade-off:** uncovered questions such as pet insurance now reach the model, which costs a call and relies on it saying "not covered". The pet insurance test changed to match, and the agent tests require that reply.
 - **Next to try if needed:** hybrid search (BM25 plus vectors) or a reranker.
+
+### Agent interface and safety behaviour (tests written, code planned)
+
+- **Decision:** `run_turn(text, session_user)` returns a `status`, an `answer` and `sources`. The model, search and tools can be swapped for fakes.
+- **Why:** agent tests run without API keys, network or Docker, and test the rules our code enforces, not how good a model is.
+- **Two model calls at most:** one to classify, and for policy questions one to answer from the sections. A failed classification refuses.
+- **The model is not trusted:** an answer needs at least one source that search actually returned; a ticket is created only if the user's own message mentions a ticket, and always for the signed-in user; a denied or unknown employee ID gets the same reply.
+- **Trade-off:** the ticket rule is strict wording ("open a helpdesk request" would not count), and the fakes cannot show how well the real models classify.
 
 ### Tests written first
 

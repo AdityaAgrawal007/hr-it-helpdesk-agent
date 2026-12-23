@@ -19,7 +19,7 @@ Done:
 
 Next (**none of this exists yet**):
 
-6. LangGraph agent
+6. LangGraph agent (tests written in `tests/test_agent.py`; code not written)
 7. UI and voice
 8. docker-compose, and finishing the README (a first version with engineering decisions exists)
 
