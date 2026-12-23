@@ -36,11 +36,11 @@ With the database, index and MCP server ready (steps 1 to 3 under "Run the evalu
 
 The sidebar is a mock login (default HR001). Each reply shows its status and sources. The page is served to this machine only.
 
-To ask by voice, add `GROQ_API_KEY` to `.env`, then record a question above the chat box. The page shows what it heard, answers in text and reads the answer out.
+To ask by voice, record a question above the chat box (it uses the same key). The page shows what it heard, answers in text and reads the answer out.
 
 ## Run the evaluation
 
-1. Put `GOOGLE_API_KEY` and/or `GROQ_API_KEY` in `.env`.
+1. Put `GOOGLE_API_KEY` in `.env`.
 2. `docker compose up -d --wait`, then `.venv\Scripts\python -m app.rag.ingest`.
 3. In one terminal: `.venv\Scripts\python -m mcp_server.server`.
 4. In another: `.venv\Scripts\python -m scripts.run_eval`.
@@ -57,11 +57,11 @@ It asks the 10 questions in `eval/questions.yaml` and writes the real answers an
 - **Why:** the guardrails sit in one place, so no input path can skip them. A graph makes each step and branch explicit.
 - **Trade-off:** more setup than a single prompt-and-tools loop.
 
-### Free model tiers (built)
+### Gemini only (built)
 
-- **Decision:** Gemini as the main model, Groq as the fallback and for speech-to-text.
-- **Why:** the project can run at no cost.
-- **Trade-off:** small request quotas, so the design aims for few model calls per question.
+- **Decision:** Gemini answers and also turns speech into text. There is no backup provider.
+- **Why:** one key and one provider to set up, and a free AI Studio key is enough to run it.
+- **Trade-off:** if Gemini is down or over quota, questions are not answered. Free quotas are small, so the design aims for few model calls per question.
 - **Two Gemini routes:** an AI Studio key by default, so anyone can run this for free, or Agent Platform (Vertex AI) with `GOOGLE_GENAI_USE_VERTEXAI=true` for Google Cloud billing. Each needs its own kind of key.
 
 ### Guardrails as rules in code (built)
@@ -163,7 +163,7 @@ The injection rules are only one layer. Access to records is checked separately,
 ### How the agent is put together (built)
 
 - **Fixed wording for records:** leave balances and profiles are filled into a sentence by code. The model never sees employee records, so it cannot leak or misstate them.
-- **Models:** Gemini first, Groq if the call fails, with whichever keys are set; nothing is created until the first question. Both return a fixed set of fields.
+- **Model:** nothing is created until the first question; replies come back as a fixed set of fields.
 - **Output guard:** every answer is redacted again, and one that repeats a line of the system prompt is replaced.
 - **MCP:** the agent calls the tools through `langchain-mcp-adapters`, opening a connection per call. Simple, but slower than keeping one open.
 - **Failures:** if classification fails nothing is done; if search, the answering model or a tool fails, the user is told something went wrong (status `error`).
@@ -177,11 +177,12 @@ The injection rules are only one layer. Access to records is checked separately,
 
 ### Voice: record, transcribe, same agent, speak (built)
 
-- **Decision:** the recording is turned into text by Groq (Whisper), goes into the same `run_turn` as typed messages, and the answer is spoken with edge-tts. No speech-to-speech model.
+- **Decision:** the recording is turned into text by Gemini, goes into the same `run_turn` as typed messages, and the answer is spoken with edge-tts. No speech-to-speech model.
 - **Why:** voice gets exactly the same guardrails as text, with nothing to keep in step, and it costs nothing.
+- **Silence:** a silent recording is dropped before any model call, because Gemini invented a question for one in testing. Background noise is not caught this way.
 - **Spoken IDs:** "E one oh two" becomes `E102` and "H R zero zero one" becomes `HR001`, only when exactly three digits follow the prefix.
 - **Behaviour:** the page shows the transcript with personal data hidden. Citations are not read out. If speech output fails, the text answer is still shown. Each recording is sent once, not again on every page rerun.
-- **What leaves the machine:** the raw audio goes to Groq before anything can be redacted. The answer text goes to Microsoft's online edge-tts service, which is why redaction of the answer matters: it happens before speech.
+- **What leaves the machine:** the raw audio goes to Google before anything can be redacted. The answer text goes to Microsoft's online edge-tts service, which is why redaction of the answer matters: it happens before speech.
 - **Trade-off:** record-then-send, not a live conversation. Redaction works on written patterns, so a number spoken as words may not be hidden. edge-tts is an unofficial client of Microsoft's service and could stop working.
 
 ### Tests written first

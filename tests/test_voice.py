@@ -1,9 +1,12 @@
 """Tests for voice (app/voice). Speech-to-text, the agent and text-to-speech are
 fakes, so no keys or network are needed."""
 
+import io
+import wave
+
 import pytest
 
-from app.voice.speech import new_recording, speakable, voice_turn
+from app.voice.speech import new_recording, speakable, transcribe, voice_turn
 from app.voice.spoken_ids import normalize_ids
 
 USER = {"id": "E102", "role": "employee"}
@@ -81,6 +84,17 @@ def test_silence_does_not_reach_the_agent():
     outcome, asked, spoken = turn("   ")
 
     assert outcome is None and not asked and not spoken
+
+
+def test_a_silent_recording_is_not_sent_to_the_model():
+    silence = io.BytesIO()
+    with wave.open(silence, "wb") as recording:
+        recording.setnchannels(1)
+        recording.setsampwidth(2)
+        recording.setframerate(16000)
+        recording.writeframes(bytes(32000))
+
+    assert transcribe(silence.getvalue()) == ""  # no key or network needed
 
 
 def test_a_recording_is_only_sent_once():

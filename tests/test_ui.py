@@ -72,13 +72,13 @@ def test_changing_user_clears_the_chat(calls):
 
 def test_missing_keys_give_a_message_and_no_chat(calls, monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "")
-    monkeypatch.setenv("GROQ_API_KEY", "")
 
     at = page()
 
     assert not at.exception
     assert "GOOGLE_API_KEY" in shown(at)
     assert at.chat_input[0].disabled
+    assert at.get("audio_input")[0].proto.disabled  # voice needs the same key
 
 
 def test_missing_index_and_tools_give_messages(calls, monkeypatch):
@@ -92,13 +92,3 @@ def test_missing_index_and_tools_give_messages(calls, monkeypatch):
 
     assert not at.exception
     assert "app.rag.ingest" in shown(at) and "mcp_server.server" in shown(at)
-
-
-def test_without_a_groq_key_voice_says_what_is_missing(calls, monkeypatch):
-    monkeypatch.setenv("GROQ_API_KEY", "")
-
-    at = page()
-
-    assert not at.exception
-    assert "Voice needs GROQ_API_KEY" in " ".join(str(e.value) for e in at.info)
-    assert not at.chat_input[0].disabled

@@ -27,8 +27,8 @@ USERS = {
 def setup_problems():
     """Return (problems that stop the chat, problems that only limit it)."""
     blocking, limiting = [], []
-    if not (os.getenv("GOOGLE_API_KEY") or os.getenv("GROQ_API_KEY")):
-        blocking.append("No model key. Add GOOGLE_API_KEY or GROQ_API_KEY to .env, then restart this page.")
+    if not os.getenv("GOOGLE_API_KEY"):
+        blocking.append("No model key. Add GOOGLE_API_KEY to .env, then restart this page.")
     try:
         indexed = open_collection(CHROMA_DIR).count()
     except Exception:
@@ -90,12 +90,9 @@ for problem in limiting:
 for message in st.session_state.history:
     show(message)
 
-can_speak = bool(os.getenv("GROQ_API_KEY"))
-if not can_speak:
-    st.info("Voice needs GROQ_API_KEY in .env (speech to text). Typing still works.")
 # One recorder per user, so a recording is never sent under another login.
 recording = st.audio_input("Or ask by speaking", key=f"voice-{user}",
-                           disabled=bool(blocking) or not can_speak)
+                           disabled=bool(blocking))
 
 text = st.chat_input("Ask an HR or IT question", disabled=bool(blocking))
 if text:
@@ -106,7 +103,7 @@ if text:
         result = failure()
     # Personal data is hidden before the message is shown or kept.
     exchange(redact(sanitize(text)), result)
-elif recording and not blocking and can_speak:
+elif recording and not blocking:
     audio = recording.getvalue()
     if new_recording(st.session_state, audio):
         try:

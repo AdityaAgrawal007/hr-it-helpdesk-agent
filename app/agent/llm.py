@@ -1,6 +1,6 @@
-"""The language model: Gemini first, Groq if Gemini fails.
+"""The language model: Gemini.
 
-Nothing is created until the first question, so importing this needs no keys.
+Nothing is created until the first question, so importing this needs no key.
 """
 
 import os
@@ -27,32 +27,24 @@ class PolicyAnswer(BaseModel):
     sources: list[str] = []
 
 
+def use_vertex():
+    """Agent Platform (Google Cloud billing) or, by default, an AI Studio key."""
+    return os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "").lower() == "true"
+
+
 def build_chain(schema):
-    """A model call that returns `schema`, using whichever keys are set."""
-    chains = []
-    if os.getenv("GOOGLE_API_KEY"):
-        from langchain_google_genai import ChatGoogleGenerativeAI
+    """A model call that returns `schema`."""
+    if not os.getenv("GOOGLE_API_KEY"):
+        raise RuntimeError("Set GOOGLE_API_KEY in .env")
+    from langchain_google_genai import ChatGoogleGenerativeAI
 
-        # Agent Platform (Google Cloud billing) or, by default, an AI Studio key.
-        vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "").lower() == "true"
-        model = ChatGoogleGenerativeAI(
-            model=os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
-            vertexai=vertex,
-            timeout=30,
-            max_retries=1,
-        )
-        chains.append(model.with_structured_output(schema))
-    if os.getenv("GROQ_API_KEY"):
-        from langchain_groq import ChatGroq
-
-        model = ChatGroq(
-            model=os.getenv("FALLBACK_MODEL") or "openai/gpt-oss-20b", timeout=30, max_retries=1
-        )
-        chains.append(model.with_structured_output(schema))
-
-    if not chains:
-        raise RuntimeError("Set GOOGLE_API_KEY or GROQ_API_KEY in .env")
-    return chains[0].with_fallbacks(chains[1:])
+    model = ChatGoogleGenerativeAI(
+        model=os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
+        vertexai=use_vertex(),
+        timeout=30,
+        max_retries=1,
+    )
+    return model.with_structured_output(schema)
 
 
 class Model:

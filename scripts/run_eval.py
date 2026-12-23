@@ -62,8 +62,8 @@ def problems(item, result, database_calls):
 
 def check_setup():
     """Stop early with a clear message, so a setup problem is not reported as a wrong answer."""
-    if not (os.getenv("GOOGLE_API_KEY") or os.getenv("GROQ_API_KEY")):
-        raise SystemExit("No GOOGLE_API_KEY or GROQ_API_KEY set in .env.")
+    if not os.getenv("GOOGLE_API_KEY"):
+        raise SystemExit("No GOOGLE_API_KEY set in .env.")
     try:
         # A real call without side effects, so it checks the server and the database.
         McpTools().get_leave_balance("E102")
