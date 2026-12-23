@@ -7,7 +7,8 @@ Interface:
     search(question: str, chroma_dir: Path) -> list        (app/rag/retrieve.py)
         Returns up to 3 dicts, closest first:
             {"source": "leave.md > Carry forward", "text": "..."}
-        Returns [] when nothing in the policies is close enough.
+        Returns [] when the question is unrelated to the policies. A related question the
+        policies do not answer may still get sections; the agent handles that.
 """
 
 from pathlib import Path
@@ -76,9 +77,16 @@ def test_finds_the_right_section(chroma_dir, question_id, source, facts):
         assert fact in texts[source]
 
 
-def test_unanswerable_question_finds_nothing(chroma_dir):
-    # Question 6: no policy mentions pet insurance.
-    assert find(QUESTIONS[6], chroma_dir) == []
+def test_unrelated_question_finds_nothing(chroma_dir):
+    # Question 9: the cricket World Cup.
+    assert find(QUESTIONS[9], chroma_dir) == []
+
+
+def test_unanswerable_question_has_no_answer_in_its_results(chroma_dir):
+    # Question 6: no policy mentions pet insurance. Search may still return nearby
+    # sections; tests/test_agent.py requires the agent to say it is not covered.
+    for result in find(QUESTIONS[6], chroma_dir):
+        assert "pet insurance" not in result["text"].lower()
 
 
 def test_every_result_has_a_real_source_and_text(chroma_dir):

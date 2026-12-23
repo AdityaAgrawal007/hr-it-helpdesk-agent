@@ -5,9 +5,10 @@ from app.rag.ingest import CHROMA_DIR, open_collection
 TOP_K = 3
 
 # Cosine distance: 0 means same direction, larger means less related.
-# Sections further away than this are dropped. Chosen from measured scores (see README):
-# it keeps out every unanswerable question tried, but also some reworded real ones.
-MAX_DISTANCE = 0.60
+# Sections further away than this are dropped. It only removes clearly unrelated questions
+# (chosen from measured scores, see README). A section that gets through may still not
+# answer the question: the agent's model has to decide that.
+MAX_DISTANCE = 0.80
 
 
 def search(question, chroma_dir=CHROMA_DIR):

@@ -115,19 +115,21 @@ The injection rules are only one layer. Access to records is checked separately,
 - **Trade-off:** weaker on queries that need exact term matching or a view across many documents.
 - **If retrieval is not good enough:** try hybrid search (BM25 keywords plus vectors) or a reranker first.
 
-### Distance threshold of 0.60 (built)
+### Distance threshold of 0.80, then the model judges (threshold built, judging planned)
 
-- **Decision:** search returns the 3 closest sections and drops any with a cosine distance above 0.60.
+- **Decision:** search returns the 3 closest sections and drops any with a cosine distance above 0.80. It only filters clearly unrelated questions; whether the sections really answer is for the model to decide.
 - **Measured** (best match per question; a small hand-written set, not a benchmark):
 
-  | Questions | Count | Best distance | Passing 0.60 |
+  | Questions | Count | Best distance | Passing 0.80 |
   |---|---|---|---|
-  | Answered by the policies | 16 | 0.19 to 0.86 | 10 |
-  | Not answered by the policies | 13 | 0.61 to 0.94 | 0 |
+  | Answered by the policies | 16 | 0.19 to 0.86 | 15 |
+  | HR/IT topics the policies do not cover | 12 | 0.58 to 0.86 | 9 |
+  | Unrelated (cricket, recipes, jokes) | 7 | 0.85 to 0.95 | 0 |
 
-- **Limit:** the two groups overlap, so no threshold separates them. Real questions that find nothing at 0.60: "Am I allowed to WFH?" (0.76), "I lost my laptop. Who do I tell?" (0.604), "Do I need a doctor's note when I'm ill?" (0.65), "Can I get a second monitor?" (0.72), "How do I report harassment?" (0.602), "What happens on my first day?" (0.86).
-- **Why this value:** it prefers saying "not in the policies" over offering an unrelated section. The margin is small: the closest unanswerable questions scored 0.605 (maternity leave) and 0.62 (pet insurance).
-- **Next to try:** a looser threshold with the model judging whether the sections answer the question, or hybrid search or a reranker.
+- **Why the change:** the first value, 0.60, rejected 6 of the 16 real questions. Covered and uncovered questions overlap, so no distance can separate them.
+- **Still missed:** "What happens on my first day?" (0.86).
+- **Trade-off:** uncovered questions such as pet insurance now reach the model, which costs a call and relies on it saying "not covered". The pet insurance test changed to match, and the agent tests require that reply.
+- **Next to try if needed:** hybrid search (BM25 plus vectors) or a reranker.
 
 ### Tests written first
 
