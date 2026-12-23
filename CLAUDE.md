@@ -1,0 +1,55 @@
+# HR/IT helpdesk agent
+
+A take-home project: a helpdesk agent that answers HR and IT questions. Planned parts:
+
+- A LangGraph agent with RAG over `data/policies/` (stored in Chroma), citing sources
+- A small MCP server of our own over Postgres
+- Guardrails, voice input and output, a mock support ticket
+- A Streamlit UI and docker-compose
+- 10 evaluation questions in `eval/questions.yaml`
+
+## Status
+
+Done:
+1. Project layout and dependencies
+2. Sample policies and evaluation questions
+3. Guardrails with tests: authorization, PII redaction, injection checks (not yet connected to an agent)
+
+Next (**none of this exists yet**):
+
+4. RAG
+5. Database and MCP server
+6. LangGraph agent
+7. UI and voice
+8. docker-compose and README
+
+## Layout
+
+- `app/guardrails/`: `authz.py`, `pii.py`, `injection.py`
+- `app/rag/`, `mcp_server/`: empty packages
+- `db/`, `scripts/`: empty folders
+- `data/policies/`: six policy documents
+- `eval/questions.yaml`: questions with expected behaviour
+- `tests/`: pytest tests
+- `.env.example`: names of the settings; real values go in `.env`
+
+## Commands (Windows)
+
+    .venv\Scripts\python -m pip install -r requirements.txt
+    .venv\Scripts\python -m pytest
+
+## Working rules
+
+- Build one step at a time and explain it. Do not build ahead.
+- Write tests first. Run the tests after every change.
+- Never weaken or delete a test to make it pass.
+- Commit and push at the end of each finished step.
+- Never commit `.env` or any secret.
+- Keep the code simple and readable.
+
+## Design rules
+
+- The LLM never writes SQL.
+- The LLM never decides who the caller is.
+- Text and voice go through one shared, guarded entry point.
+- All data is fictional.
