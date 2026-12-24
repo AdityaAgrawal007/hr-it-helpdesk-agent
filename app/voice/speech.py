@@ -42,8 +42,22 @@ def is_silent(audio):
     return max(map(abs, samples), default=0) < 500
 
 
+def describe(audio):
+    """Format and loudness of a recording, for the log. Never its contents."""
+    try:
+        with wave.open(io.BytesIO(audio)) as recording:
+            rate, frames = recording.getframerate(), recording.getnframes()
+            width, channels = recording.getsampwidth(), recording.getnchannels()
+            data = recording.readframes(frames)
+    except (wave.Error, EOFError) as error:
+        return f"{len(audio)} bytes, not readable as WAV ({error})"
+    peak = max(map(abs, array("h", data)), default=0) if width == 2 else "unknown"
+    return f"{frames / rate:.1f}s, {rate} Hz, {channels} ch, {8 * width}-bit, peak {peak} of 32767"
+
+
 def transcribe(audio, mime_type="audio/wav"):
     """Speech to text with Gemini. The recording leaves this machine."""
+    logging.warning("helpdesk voice: recording %s", describe(audio))
     if is_silent(audio):  # Gemini can invent a question when given silence
         return ""
     from google import genai
