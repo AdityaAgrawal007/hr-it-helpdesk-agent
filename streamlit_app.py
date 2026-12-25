@@ -4,6 +4,7 @@ It only collects the message, typed or spoken, and shows the reply. All rules li
 in run_turn().
 """
 
+import logging
 import os
 
 import streamlit as st
@@ -90,11 +91,14 @@ for problem in limiting:
 for message in st.session_state.history:
     show(message)
 
-# One recorder per user, so a recording is never sent under another login.
-recording = st.audio_input("Or ask by speaking", key=f"voice-{user}",
-                           disabled=bool(blocking))
+# The mic is part of the chat box. Each user has their own box, so a recording
+# is never sent under another login.
+message = st.chat_input("Ask an HR or IT question", key=f"chat-{user}",
+                        accept_audio=True, audio_sample_rate=16000,
+                        disabled=bool(blocking))
+text = message.text if message else ""
+recording = message.audio if message else None
 
-text = st.chat_input("Ask an HR or IT question", disabled=bool(blocking))
 if text:
     try:
         with st.spinner("Working..."):
@@ -103,13 +107,16 @@ if text:
         result = failure()
     # Personal data is hidden before the message is shown or kept.
     exchange(redact(sanitize(text)), result)
-elif recording and not blocking:
-    audio = recording.getvalue()
-    if new_recording(st.session_state, audio):
+
+if recording and not blocking:
+    # Each upload has its own ID. The bytes can repeat (a muted mic), so don't compare them.
+    if new_recording(st.session_state, recording.file_id.encode()):
+        audio = recording.getvalue()
         try:
             with st.spinner("Listening and answering..."):
                 turn = voice_turn(audio, session_for(user), run_turn)
-        except Exception:
+        except Exception as error:
+            logging.warning("helpdesk voice: turn failed (%s)", type(error).__name__)
             st.error("I couldn't process that recording. Please record it again.")
         else:
             if turn is None:

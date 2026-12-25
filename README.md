@@ -60,7 +60,7 @@ With Docker Compose it is already running. Without it, get the database, index a
 
 The sidebar is a mock login (default HR001). Each reply shows its status and sources. The page is served to this machine only.
 
-To ask by voice, record a question above the chat box (it uses the same key). The page shows what it heard, answers in text and reads the answer out.
+To ask by voice, click the mic in the chat box, speak, then click the tick to send (it uses the same key). The page shows what it heard, answers in text and reads the answer out.
 
 ## Run the evaluation
 
@@ -212,7 +212,7 @@ The injection rules are only one layer. Access to records is checked separately,
 
 ### Streamlit for the UI (built)
 
-- **Decision:** Streamlit, including its audio input for voice.
+- **Decision:** Streamlit, including the mic built into its chat box for voice. The separate `st.audio_input` recorder was dropped: in Streamlit 1.69, from the second recording on it can revoke the browser's own copy of the audio before loading it, and shows "An error has occurred" although the upload worked and the answer follows.
 - **Why:** a working chat page in plain Python.
 - **Trade-off:** limited layout control, and voice is record-then-send, not a live conversation.
 
