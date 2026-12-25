@@ -1,4 +1,5 @@
-# Database only for now. The app and MCP server are added in a later step.
+# The whole app:  docker compose up --build   then open http://localhost:8501
+# Compose reads .env and passes each service only the settings listed under it.
 services:
   db:
     image: postgres:17-alpine
@@ -16,6 +17,46 @@ services:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "helpdesk"]
       interval: 2s
       retries: 30
+
+  # No ports: the server has no authentication, so only the other containers reach it.
+  mcp:
+    build: .
+    image: helpdesk-app
+    command: ["python", "-m", "mcp_server.server"]
+    init: true
+    environment:
+      MCP_HOST: 0.0.0.0
+      MCP_URL: http://mcp:8000/mcp   # also the Host name the server accepts
+      DATABASE_URL: postgresql://mcp_app@db:5432/helpdesk
+      PGPASSWORD: ${MCP_DB_PASSWORD:?set it in .env}   # apart from the URL, so any characters work
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 3s
+      retries: 20
+
+  app:
+    image: helpdesk-app
+    pull_policy: never   # built by the mcp service above
+    init: true
+    environment:
+      MCP_URL: http://mcp:8000/mcp
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GOOGLE_GENAI_USE_VERTEXAI: ${GOOGLE_GENAI_USE_VERTEXAI:-false}
+      LLM_MODEL: ${LLM_MODEL:-}
+      STT_MODEL: ${STT_MODEL:-}
+      TTS_VOICE: ${TTS_VOICE:-}
+    ports:
+      - "127.0.0.1:8501:8501"   # this machine only: the login is a mock
+    depends_on:
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"]
+      interval: 3s
+      retries: 20
 
 volumes:
   db_data:

@@ -184,3 +184,34 @@ def test_database_login_can_read_names(database_url):
             "SELECT name FROM employees WHERE employee_id = %s", ("E102",)
         ).fetchone()
     assert row and row[0]
+
+
+# --- Where the server listens, and which Host headers it accepts -------------
+# server_settings(url, host) returns the keyword arguments for FastMCP.
+
+def test_listens_on_this_machine_only_by_default(server):
+    settings = server.server_settings(url="", host="")
+    assert (settings["host"], settings["port"]) == ("127.0.0.1", 8000)
+
+
+def test_host_and_port_can_be_set(server):
+    settings = server.server_settings(url="http://mcp:9000/mcp", host="0.0.0.0")
+    assert (settings["host"], settings["port"]) == ("0.0.0.0", 9000)
+
+
+@pytest.mark.parametrize(
+    "host_header, accepted",
+    [
+        ("mcp:8000", True),         # the service name in docker-compose
+        ("127.0.0.1:8000", True),
+        ("localhost:8000", True),
+        ("evil.example:8000", False),
+    ],
+)
+def test_only_known_host_names_are_accepted(server, host_header, accepted):
+    from mcp.server.transport_security import TransportSecurityMiddleware
+
+    # Listening on every interface must not switch the protection off.
+    security = server.server_settings(url="http://mcp:8000/mcp", host="0.0.0.0")["transport_security"]
+    assert security.enable_dns_rebinding_protection
+    assert TransportSecurityMiddleware(security)._validate_host(host_header) is accepted

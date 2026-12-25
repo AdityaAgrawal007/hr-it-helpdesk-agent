@@ -1,0 +1,17 @@
+# Never sent to Docker, so never inside an image.
+.env
+.env.*
+.venv
+.chroma
+.git
+.claude
+**/__pycache__
+.pytest_cache
+# certificates and keys
+**/*.pem
+**/*.key
+**/*.crt
+**/*.cer
+**/*.p12
+**/*.pfx
+certs

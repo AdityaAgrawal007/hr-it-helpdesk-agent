@@ -1,7 +1,8 @@
 """Our MCP server: four fixed tools over Postgres.  python -m mcp_server.server
 
 The tools do NOT check who is asking. The agent does that before calling them,
-so this server listens on this machine only.
+so this server must be reachable by the agent alone. By default it listens on this
+machine only; docker-compose sets MCP_HOST and publishes no port.
 """
 
 import os
@@ -11,12 +12,34 @@ from urllib.parse import urlparse
 import psycopg
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from psycopg.rows import dict_row
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-PORT = urlparse(os.getenv("MCP_URL", "")).port or 8000
-mcp = FastMCP("helpdesk", host="127.0.0.1", port=PORT)
+LOCAL_NAMES = ["127.0.0.1", "localhost", "[::1]"]
+
+
+def server_settings(url, host):
+    """Where to listen (MCP_HOST) and which names callers may use (from MCP_URL).
+
+    The SDK checks the Host header against DNS rebinding. Left alone it accepts only
+    local names, or checks nothing at all when listening on 0.0.0.0, so say it here.
+    """
+    address = urlparse(url)
+    names = dict.fromkeys(LOCAL_NAMES + ([address.hostname] if address.hostname else []))
+    return {
+        "host": host or "127.0.0.1",
+        "port": address.port or 8000,
+        "transport_security": TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=[f"{name}:*" for name in names],
+            allowed_origins=[f"http://{name}:*" for name in LOCAL_NAMES],
+        ),
+    }
+
+
+mcp = FastMCP("helpdesk", **server_settings(os.getenv("MCP_URL", ""), os.getenv("MCP_HOST", "")))
 
 NOT_FOUND = {"error": "not_found"}
 
