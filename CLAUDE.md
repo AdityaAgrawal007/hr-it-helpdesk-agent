@@ -1,6 +1,6 @@
 # HR/IT helpdesk agent
 
-A take-home project: a helpdesk agent that answers HR and IT questions. Planned parts:
+A take-home project: a helpdesk agent that answers HR and IT questions. Parts:
 
 - A LangGraph agent with RAG over `data/policies/` (stored in Chroma), citing sources
 - A small MCP server of our own over Postgres
@@ -16,21 +16,17 @@ Done:
 3. Guardrails with tests: authorization, PII redaction, injection checks
 4. RAG: policy search with tests; threshold limits are in `README.md`
 5. Database and MCP server with tests
-6. LangGraph agent with tests; not yet run with real models (needs keys) or the live database
-
-7a. Streamlit text chat (`streamlit_app.py`)
-7b. Voice (`app/voice/`) with tests; not yet run with real speech services
-
-Next (**none of this exists yet**):
-
-8. docker-compose, and finishing the README (a first version with engineering decisions exists)
+6. LangGraph agent with tests; run with the real model and live database (`eval/results.md`)
+7. Streamlit chat (`streamlit_app.py`) with typed and spoken questions (`app/voice/`)
+8. Docker Compose for the whole app, and the README with run steps, answers and decisions
 
 ## Layout
 
 - `app/guardrails/`: `authz.py`, `pii.py`, `injection.py`
 - `app/rag/`: `ingest.py` (builds the index), `retrieve.py` (searches it)
 - `mcp_server/`: `server.py`, our MCP server with four tools
-- `db/`: schema, seed data, limited login; `docker-compose.yml` runs it
+- `db/`: schema, seed data, limited login
+- `Dockerfile`, `docker-compose.yml`: database, MCP server and chat page
 - `app/agent/`: `graph.py` (`run_turn`), `llm.py`, `tools.py`, `prompts.py`
 - `app/voice/`: `speech.py` (speech to text and back), `spoken_ids.py`
 - `streamlit_app.py`: chat page; settings in `.streamlit/`
@@ -44,7 +40,8 @@ Next (**none of this exists yet**):
 
     .venv\Scripts\python -m pip install -r requirements.txt
     .venv\Scripts\python -m app.rag.ingest
-    docker compose up -d --wait
+    docker compose up --build              (the whole app, on http://localhost:8501)
+    docker compose up -d --wait db         (database only, for the commands below)
     .venv\Scripts\python -m pytest
     .venv\Scripts\python -m mcp_server.server
     .venv\Scripts\python -m scripts.run_eval
